@@ -1,0 +1,253 @@
+\documentclass[10pt,conference,compsocconf]{IEEEtran}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+
+% Every result below is written by run_population.m into results/results.tex
+\input{../results/results.tex}
+
+\begin{document}
+\title{Room for How Many?\\ Fitting a Logistic Model to the\\ Philippine Population by Nonlinear Least Squares}
+
+\author{
+  Abdollah Adnan G. Dimaudtang, Precious Gale C. Mandid, Marielle Clarizza C. Prado\\
+  \textit{MATH 176 M-2L, Group 15, University of the Philippines Mindanao}\\
+  \small\url{https://github.com/yelliejelly/Math-176-Numerical-Analysis-Mini-Project}
+}
+
+\maketitle
+
+\begin{abstract}
+Fitting a logistic growth curve to population data is a nonlinear least squares problem, and the usual
+Gauss--Newton method can fail when the starting guess is poor. We fit the Philippine population for
+1960--\Ylast\ and compare the Levenberg--Marquardt method with three baselines: Gauss--Newton, damped
+Gauss--Newton and gradient descent. From \Nst\ starting guesses, Gauss--Newton finds the best fit \pctGN\% of
+the time, damped Gauss--Newton \pctDG\%, and Levenberg--Marquardt \pctLM\%. Shortening the Gauss--Newton step
+is therefore not enough; its direction must change too. The fitted carrying capacity is \Khat\ million, but
+this value depends strongly on the last year of data used.
+\end{abstract}
+
+\section{Introduction}
+The Philippine population grew from \PfirstM\ million in 1960 to \PlastM\ million in \Ylast, but its growth rate
+is falling. Verhulst's \emph{logistic model} describes growth that slows towards a \emph{carrying capacity} $K$.
+Its parameters enter nonlinearly, so fitting it is a \emph{nonlinear least squares} problem, which is solved by
+iteration from a starting guess. A poor guess can make the iteration fail, and a user may not notice.
+
+We study this \emph{robustness}: from how many starting guesses does each method find the best fit, and how does
+it fail? Our contributions are (i)~a comparison of Levenberg--Marquardt (LM) with three baselines on real
+Philippine data, (ii)~a map of the starting guesses from which each method works, and (iii)~an explanation of the
+main way Gauss--Newton (GN) fails for this model.
+
+\textbf{Related work.} Pearl and Reed~\cite{pearl} fitted a logistic curve to the US population. For the
+Philippines, Talabis et al.~\cite{talabis} estimated $K\approx198.9$ million and $r\approx3.46\%$ per year as part
+of an age-structured study. Their model describes the population in more detail than ours, but they do not discuss
+the effect of the starting guess. LM is due to Levenberg~\cite{levenberg} and Marquardt~\cite{marquardt}; GN is
+treated in~\cite{fnc}, and the convergence theory of both in~\cite{nw}.
+
+\section{Models and Methods}
+\subsection{Model and data}
+Let $t=\text{year}-1960$ and let $P$ be the population in millions. The logistic model solves $P'=rP(1-P/K)$:
+\begin{equation}
+f(t;\beta)=\frac{K}{1+e^{-r(t-t_0)}},\qquad \beta=(K,r,t_0),
+\label{eq:model}
+\end{equation}
+where $t_0$ is the time of fastest growth, at which $f=K/2$. Given data $(t_i,P_i)$, $i=1,\dots,m$, we minimize
+\begin{equation}
+S(\beta)=\sum_{i=1}^{m}R_i(\beta)^2,\qquad R_i(\beta)=P_i-f(t_i;\beta).
+\end{equation}
+With $E_i=e^{-r(t_i-t_0)}$ and $D_i=1+E_i$, row $i$ of the Jacobian $J$ of $f$ is
+\begin{equation}
+\left(\frac{1}{D_i},\;\; \frac{K E_i\,(t_i-t_0)}{D_i^2},\;\; -\frac{K r\,E_i}{D_i^2}\right).
+\label{eq:jac}
+\end{equation}
+The data are the World Bank mid-year totals for the Philippines~\cite{wb}: $m=\Nyr$ annual values for
+1960--\Ylast. The only preprocessing is the change of units above, which keeps the parameters of similar size.
+
+\subsection{Baselines}
+\textbf{Gauss--Newton.} Replacing $f(\beta+\delta)$ by $f(\beta)+J\delta$ gives a \emph{linear} least squares problem
+at each iteration:
+\begin{equation}
+\delta_k=\arg\min_{\delta}\|J\delta-\mathbf R\|_2,\qquad \beta_{k+1}=\beta_k+\delta_k.
+\label{eq:gn}
+\end{equation}
+We solve it by QR (MATLAB's backslash) and not by the normal equations, because $\kappa(J^\top J)=\kappa(J)^2$ and
+here $\kappa(J)=\condJ$. Near the solution $\beta^*$ the error $e_k=\beta_k-\beta^*$ satisfies~\cite{nw}
+\begin{equation}
+\|e_{k+1}\|\lesssim\Bigl\|(J^\top J)^{-1}\sum_i R_i\nabla^2 f_i\Bigr\|\,\|e_k\|+O(\|e_k\|^2),
+\label{eq:rate}
+\end{equation}
+so convergence is linear, and fast when the residuals are small.
+
+\textbf{Damped Gauss--Newton.} This uses $\beta_{k+1}=\beta_k+\alpha\delta_k$, where $\alpha$ starts at 1 and is halved
+(at most 50 times) until $S$ decreases. It changes the length of the step but not its direction.
+
+\textbf{Gradient descent.} The step is a multiple of $D^{-2}J^\top\mathbf R$, the scaled steepest-descent direction. Here $D$ is the
+diagonal matrix that holds the norms of the columns of $J$. The step length is halved until $S$ decreases and doubled after
+each accepted step.
+
+\subsection{Levenberg--Marquardt}
+LM adds a penalty on the length of the step,
+\begin{equation}
+\delta_k=\arg\min_{\delta}\|J\delta-\mathbf R\|_2^2+\lambda\|D\delta\|_2^2,
+\label{eq:lm}
+\end{equation}
+which we also solve by QR, by stacking $\sqrt{\lambda}D$ under $J$ and zeros under $\mathbf R$. As $\lambda\to0$ this is
+the GN step; for large $\lambda$ it is a short gradient descent step. LM thus changes both the length \emph{and the
+direction} of the step. We start with $\lambda=10^{-3}$. If a step lowers $S$ it is accepted and
+$\lambda\leftarrow\lambda/10$ (not below $10^{-12}$); otherwise $\lambda\leftarrow10\lambda$ and the step is
+recomputed~\cite{marquardt}.
+
+\subsection{Experimental setup}
+All methods stop when the step satisfies $\|\delta\|\le10^{-10}(1+\|\beta\|)$. Damped GN, LM and gradient descent also
+stop when no step lowers $S$ any more. The limit is 200 iterations, or 20\,000 for gradient descent. The standard
+guess is $\beta_0=(200,\,0.03,\,40)$: $K=200$ million, 3\% growth per year, and a midpoint in 2000.
+
+For robustness we use a $41\times41$ grid of \Nst\ starts with $K_0\in[100,500]$ (evenly spaced), $r_0\in[10^{-3},1]$
+(logarithmically spaced) and $t_0=40$. We repeat this on a $21\times21$ grid for $t_0=0,20,\dots,100$. A run is a
+\emph{success} if it stops within relative error $10^{-6}$ of $\beta^*$ in every parameter. Cost is measured in model
+calls, that is, evaluations of $f$ with or without $J$. To test prediction, we fit 1960--2010 only and predict
+2011--\Ylast, with an exponential curve as the baseline. The script \texttt{run\_population.m} produces every result.
+
+\section{Results}
+\subsection{Fit and speed from a good guess}
+All methods reach the same fit from $\beta_0$: $K=\Khat\pm\Kse$ million, $r=\rhat\pm\rse$ per year and
+$t_0=\tzhat\pm\tzse$ (the year \midyr), with standard errors from $s^2(J^\top J)^{-1}$. The root mean square error (RMSE) is
+\RMSE\ million. The derivative-free \texttt{fminsearch} gives the same values to at least four digits.
+Figure~\ref{fig:fit}(a) shows the fit.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.80\textwidth]{../figures/fig1_fit.png}
+\vspace{-3mm}
+\caption{(a) World Bank data, the logistic fit to all years, the logistic and exponential fits to 1960--2010 only
+(dotted vertical line: end of the fitting period), and the carrying capacity $K=\Khat$ million. (b) Residuals of the full logistic
+fit (data minus model).}
+\label{fig:fit}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.80\textwidth]{../figures/fig2_convergence.png}
+\vspace{-3mm}
+\caption{(a) Relative error from $\beta_0$, first 30 iterations. Damped GN takes full steps here, so its curve is almost the same as
+that of GN. (b) Outcome for each start $(K_0,r_0)$ with $t_0=40$. Green: GN, damped GN and LM all succeed; light blue: GN
+fails but damped GN and LM succeed; orange: only LM succeeds; black: LM fails. The star is $\beta^*$.}
+\label{fig:conv}
+\end{figure*}
+
+\begin{table}[t]
+\centering
+\caption{Cost from the good guess $\beta_0$: iterations to relative error $10^{-6}$, and total model calls until
+the method stops.}
+\label{tab:speed}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Method & Iterations to $10^{-6}$ & Model calls\\
+\midrule
+Gauss--Newton & \sixGN & \ncallGN\\
+Damped Gauss--Newton & \sixDG & \ncallDG\\
+Gradient descent & \sixGD & \ncallGD\\
+Levenberg--Marquardt & \sixLM & \ncallLM\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:speed} and Figure~\ref{fig:conv}(a) compare the speed. GN, damped GN and LM need equally many iterations, while
+gradient descent needs thousands of iterations. Near $\beta^*$ the GN error shrinks by a factor of about \rateGN\ per
+iteration. This is the fast linear convergence predicted by~\eqref{eq:rate}.
+
+\subsection{Robustness to the starting guess}
+\begin{table}[t]
+\centering
+\caption{Robustness over \Nst\ starts with $t_0=40$. Iterations and model calls are medians (quartiles) over the
+successful runs.}
+\label{tab:basin}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Method & Success & Iterations & Model calls\\
+\midrule
+GN & \pctGN\% & \medGN & \callGN\\
+Damped GN & \pctDG\% & \medDG & \callDG\\
+LM & \textbf{\pctLM\%} & \medLM & \callLM\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Success (\%) on a $21\times21$ grid of $(K_0,r_0)$ for each starting midpoint $t_0$ (years after 1960).}
+\label{tab:mid}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+$t_0$ & 0 & 20 & 40 & 60 & 80 & 100\\
+\midrule
+GN \rowGN\\
+Damped GN \rowDG\\
+LM \rowLM\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:basin} gives the main result: GN succeeds from \pctGN\% of the starts, damped GN from \pctDG\% and LM
+from \pctLM\% (all but \nLMfail). Figure~\ref{fig:conv}(b) shows that GN works mainly when $r_0$ is between about 2\% and
+10\% per year. Damping helps for larger $r_0$, but for very small $r_0$ almost only LM succeeds. Table~\ref{tab:mid} shows the same
+ranking for every starting midpoint. LM has its lowest success, \LMworst\%, at $t_0=80$.
+
+\subsection{Prediction}
+Fitted to 1960--2010 only, the logistic model has an RMSE of \rmseLog\ million on 2011--\Ylast\ and overestimates \Ylast\ by
+\eLog\%. The exponential model, fitted by linear least squares to $\log P$, has an RMSE of \rmseExp\ million and an error of
+\eExp\%. The logistic model is about four times more accurate in this test.
+
+\section{Discussion}
+\textbf{Why GN fails.} Suppose a step throws $t_0$ so far away that $r(t_i-t_0)$ is large and positive for every $i$. Then
+$E_i\to0$, the curve equals the constant $K$ on the data, and the last two columns of~\eqref{eq:jac} vanish. The best constant
+is the mean $\bar P=\Pmean$ million, and GN stops there although $S$ is about a thousand times larger than at $\beta^*$. This happens
+from \pctFlat\% of the starts; in another \pctBlow\% the iterates overflow. A user who checks only that the steps became small
+would accept the flat curve as the answer.
+
+\textbf{Why damping is not enough.} Damped GN never increases $S$, so it avoids the flat curve. However, almost all of its
+failures (\limDG\%) reach the limit of 200 iterations, with a median $K$ of \KfailDG\ million: they creep along with tiny steps in a poor
+direction. LM can turn towards the steepest-descent direction, which explains its advantage. The price is more model calls per
+run than plain GN (Table~\ref{tab:basin}).
+
+\textbf{Is the answer reasonable?} The methods agree on $\beta^*$, so the minimizer is reliable, but $K$ itself is uncertain.
+Fits that end in 2000, 2010 and 2020 give $K=\Kcuta$, \Kcutb\ and \Kcutc\ million, far outside $\Khat\pm\Kse$. The standard
+errors assume independent residuals, but Figure~\ref{fig:fit}(b) shows a clear pattern. After 2020 growth slows faster than
+the curve allows, so the model is too simple for every phase of growth. Its projections of \ProjA\ million for 2030 and \ProjB\
+million for 2050 should be read with this in mind.
+
+\textbf{Limitations.} We used one data set, one model and one range of starting guesses, so the percentages should not be
+read as general success rates.
+
+\section{Summary}
+From a good starting guess, GN, damped GN and LM need equally many iterations. From poor guesses LM is far more robust: it succeeds
+from \pctLM\% of our starts, against \pctDG\% for damped GN and \pctGN\% for GN. We recommend LM for fitting logistic
+curves, and checking the fit against the data even when the method reports convergence.
+
+\begin{thebibliography}{9}
+\bibitem{pearl} R.~Pearl and L.~J.~Reed, ``On the rate of growth of the population of the United States since 1790 and its
+mathematical representation,'' \emph{Proc.\ Natl.\ Acad.\ Sci.\ USA}, vol.~6, pp.~275--288, 1920.
+\bibitem{talabis} D.~A.~S.~J.~Talabis, E.~J.~V.~Manay, A.~L.~Babierra, J.~J.~M.~Flores, and J.~F.~Rabajante, ``A numerical model of
+Philippine population growth: Child policy, quantitative insights and challenges,'' \emph{IAMURE Int.\ J.\ Social Sciences},
+vol.~8, pp.~45--71, 2013.
+\bibitem{levenberg} K.~Levenberg, ``A method for the solution of certain non-linear problems in least squares,''
+\emph{Quart.\ Appl.\ Math.}, vol.~2, pp.~164--168, 1944.
+\bibitem{marquardt} D.~W.~Marquardt, ``An algorithm for least-squares estimation of nonlinear parameters,''
+\emph{J.\ SIAM}, vol.~11, pp.~431--441, 1963.
+\bibitem{fnc} T.~A.~Driscoll and R.~J.~Braun, \emph{Fundamentals of Numerical Computation}. SIAM, 2018, ch.~4.
+\bibitem{nw} J.~Nocedal and S.~J.~Wright, \emph{Numerical Optimization}, 2nd~ed. Springer, 2006, ch.~10.
+\bibitem{wb} World Bank, ``Population, total (SP.POP.TOTL),'' World Development Indicators. Copy at
+\url{https://github.com/datasets/population}, accessed 15 December 2026.
+\end{thebibliography}
+
+\section*{Contributions of team members}
+\begin{itemize}
+\item \textbf{Abdollah Adnan G. Dimaudtang:} mathematical content; derived the Jacobian, the Gauss--Newton and
+Levenberg--Marquardt steps and the flat-model failure.
+\item \textbf{Precious Gale C. Mandid:} written report; collected the data and wrote the first version of the report.
+\item \textbf{Marielle Clarizza C. Prado:} coding; wrote the model, Gauss--Newton and Levenberg--Marquardt functions and the
+first version of \texttt{run\_population.m}.
+\end{itemize}
+\end{document}

@@ -1,0 +1,39 @@
+=== 1. Data: 66 years, 1960-2025, 27.89 M to 116.79 M ===
+=== 2. Fit 1960-2025 from beta0 = [200 0.03 40] ===
+  Gauss-Newton : K = 176.4792, r = 0.037580, t0 = 45.4303, SSE = 47.099814, 10 it, conv 1
+  Lev.-Marquardt: K = 176.4792, r = 0.037580, t0 = 45.4303, SSE = 47.099814, 10 it, conv 1
+  fminsearch   : K = 176.4792, r = 0.037580, t0 = 45.4303, SSE = 47.099814
+  std. errors  : K 3.2197, r 0.000554, t0 1.0341;  RMSE 0.8448 M
+  cond(J) = 2.272e+04, cond(J*diag|beta|) = 3.012e+01
+  midpoint year 2005.4, K = 176.5 M
+  Iterations to relative error 1e-06: GN 6, damped GN 6, LM 6, grad. descent 3868
+  Model calls until stop:          GN 11, damped GN 88, LM 31, grad. descent 13653
+  Final relative error:            GN 4.6e-12, damped GN 1.2e-09, grad. descent 1.3e-07
+  GN error ratio e(k+1)/e(k) near the solution: 0.041
+
+=== 3. Basin study: 1681 starts, K0 in [100, 500], r0 in [0.001, 1], t0 = 40 ===
+  Gauss-Newton         reaches beta* from  30.3%; iterations 10 (10-11); model calls 11 (11-12)
+  Damped Gauss-Newton  reaches beta* from  71.0%; iterations 12 (11-14); model calls 72 (29-90)
+  Levenberg-Marquardt  reaches beta* from  99.9%; iterations 11 (10-13); model calls 37 (29-50)
+  (median and quartiles over the successful starts)
+  GN failures: constant model P = mean 53.8%, overflow 15.9%, other 0.0%
+  Damped GN failures: 99.8% hit the iteration limit; median final K = 9542 M
+  LM fails: 0.1% (2 starts)
+
+=== 3b. Success (%) on a 21 x 21 grid for each starting midpoint t0 ===
+  t0                        0     20     40     60     80    100
+  Gauss-Newton            3.6   24.5   28.3   17.0    3.9    0.7
+  Damped Gauss-Newton    60.1   70.3   70.1   70.3   42.6   32.2
+  Levenberg-Marquardt    98.0   99.3   99.5   99.3   90.0   97.1
+
+=== 4. Train 1960-2010, test 2011-2025 ===
+  logistic   : K = 229.51, r = 0.03330, t0 = 59.39; test RMSE 4.291 M; 2025 error +7.41%
+  exponential: rate 0.02495/yr; test RMSE 17.351 M; 2025 error +25.95%
+  K fitted on 1960-2000: 373.3 M
+  K fitted on 1960-2010: 229.5 M
+  K fitted on 1960-2020: 197.2 M
+
+=== 5. Logistic projections (full fit) ===
+  2030: 126.3 M
+  2050: 148.6 M
+  2075: 164.4 M
