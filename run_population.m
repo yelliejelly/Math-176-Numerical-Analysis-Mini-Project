@@ -54,6 +54,15 @@ opt = optimset('TolX', 1e-12, 'TolFun', 1e-12, 'MaxFunEvals', 1e5, 'MaxIter', 1e
 bNM = fminsearch(sse, beta0, opt);
 % Standard errors from the linearised model at the solution
 [f, J] = model(bstar, t);
+% Asymptotic linear rate of Gauss-Newton: spectral radius of the matrix in
+% equation (5) of the report, (J'*J)^(-1) * sum_i R_i * Hessian(f_i)
+R = P - f;  H = zeros(3);
+for j = 1:3                                   % central differences of J'*R
+    h = zeros(3, 1);  h(j) = 1e-5 * abs(bstar(j));
+    [~, Jp] = model(bstar + h, t);  [~, Jm] = model(bstar - h, t);
+    H(:, j) = (Jp - Jm)' * R / (2 * h(j));
+end
+rho = max(abs(eig((J' * J) \ H)));
 s2 = sum((P - f).^2) / (m - 3);
 se = sqrt(diag(s2 * inv(J' * J)));
 Js = J * diag(abs(bstar));                    % columns scaled by |beta|
@@ -199,6 +208,7 @@ texdef(tex, 'dGNLM', '%s', sci_tex(max(abs(bGN - bLM) ./ abs(bLM))));
 texdef(tex, 'dNMLM', '%s', sci_tex(max(abs(bNM - bLM) ./ abs(bLM))));
 texdef(tex, 'condJ', '%s', sci_tex(cond(J)));  texdef(tex, 'condJs', '%.1f', cond(Js));
 texdef(tex, 'rateGN', '%.2f', rateGN);
+texdef(tex, 'rhoGN', '%.3f', rho);
 texdef(tex, 'Nst', '%d', nst);
 tag = {'GN', 'DG', 'LM'};
 for q = 1:3

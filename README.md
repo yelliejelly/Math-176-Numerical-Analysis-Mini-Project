@@ -69,3 +69,11 @@ To re-download it on Linux or Mac:
 | `K0s`, `r0s` | 41 × 41 grid | Starting points for the robustness study |
 
 Units: population in millions; t = year − 1960.
+
+## Contributions of team members
+
+- **Abdollah Adnan G. Dimaudtang:** mathematical content; derived the Jacobian, the Gauss–Newton and
+  Levenberg–Marquardt steps and the flat-model failure.
+- **Precious Gale C. Mandid:** written report; collected the data and wrote the first version of the report.
+- **Marielle Clarizza C. Prado:** coding; wrote the model, Gauss–Newton and Levenberg–Marquardt functions
+  and the first version of `run_population.m`.
