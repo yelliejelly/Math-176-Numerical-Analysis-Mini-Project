@@ -14,8 +14,8 @@ the time, damped GN 71.0%, and LM 99.9%. When GN fails, it usually ends on a fla
 
 ## Quick start
 
-1. Open MATLAB (R2016b or later; no toolboxes needed) or GNU Octave (7 or later) in this folder.
-2. Run `run_population`. It takes a few minutes (about 3 in Octave).
+1. Open MATLAB (R2016b or later; no toolboxes needed) in this folder.
+2. Run `run_population`. It takes a few minutes.
 3. Compile the report: in `report/`, run `pdflatex main.tex` twice, or upload the whole
    folder to Overleaf and compile `report/main.tex`.
 
